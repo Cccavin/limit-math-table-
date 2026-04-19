@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>极限四则运算表</title>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- 引入 Babel 用于在浏览器中编译 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .font-math { font-family: "Cambria Math", "Times New Roman", serif; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // === 图标组件 (替代 lucide-react) ===
+        const Info = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+        );
+        const CloseIcon = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        );
+        const ArrowDown = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+        );
+        const ArrowLeftRight = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="16 3 21 8 16 13"></polyline><line x1="21" y1="8" x2="9" y2="8"></line><polyline points="8 21 3 16 8 11"></polyline><line x1="3" y1="16" x2="15" y2="16"></line></svg>
+        );
+        const BookOpen = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        );
+
+        // === 数据与数学定理定义 ===
+        const TYPES = {
+            Z: { id: 'Z', label: '无穷小量', icon: '0', bg: 'bg-emerald-100', text: 'text-emerald-800', border: 'border-emerald-300', hover: 'hover:bg-emerald-200' },
+            B: { id: 'B', label: '有界量', icon: 'M', bg: 'bg-blue-100', text: 'text-blue-800', border: 'border-blue-300', hover: 'hover:bg-blue-200' },
+            U: { id: 'U', label: '无界量', icon: 'U', bg: 'bg-amber-100', text: 'text-amber-800', border: 'border-amber-300', hover: 'hover:bg-amber-200' },
+            I: { id: 'I', label: '无穷大量', icon: '∞', bg: 'bg-rose-100', text: 'text-rose-800', border: 'border-rose-300', hover: 'hover:bg-rose-200' },
+            N: { id: 'N', label: '不确定', icon: '?', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-300', hover: 'hover:bg-slate-200' }
+        };
+
+        const TYPE_KEYS = ['Z', 'B', 'U', 'I'];
+
+        const DEFINITIONS = {
+            Z: {
+                title: '无穷小量 (Infinitesimal)', desc: '在给定极限过程中，极限为 0 的变量。',
+                math: '∀ε > 0, ∃δ > 0, 当 0 < |x - x₀| < δ 时，恒有 |f(x)| < ε',
+                note: '注意：无穷小量不是一个很小的常数，而是一个以 0 为极限的函数或变量的动态变化过程。'
+            },
+            B: {
+                title: '有界量 (Bounded Quantity)', desc: '在某去心邻域内，绝对值存在上界的变量。',
+                math: '∃M > 0, ∃δ > 0, 当 0 < |x - x₀| < δ 时，恒有 |f(x)| ≤ M',
+                note: '注意：有界量不一定有极限（例如 sin(1/x) 在 x→0 时是有界量，但不断振荡无极限）。无穷小量必定属于有界量。'
+            },
+            U: {
+                title: '无界量 (Unbounded Quantity)', desc: '在某去心邻域内，绝对值无法被任何正实数限定的变量。',
+                math: '∀M > 0, ∀δ > 0, ∃x 满足 0 < |x - x₀| < δ，使得 |f(x)| > M',
+                note: '注意：无界量不一定是无穷大量。它可能在某些点取极大的值，但在另一些点取很小的值（例如 x·sin(1/x) 在 x→∞ 时是无界量，但不是无穷大量）。'
+            },
+            I: {
+                title: '无穷大量 (Infinite Limit)', desc: '在给定极限过程中，绝对值无限增大的变量。',
+                math: '∀M > 0, ∃δ > 0, 当 0 < |x - x₀| < δ 时，恒有 |f(x)| > M',
+                note: '注意：无穷大量必定属于无界量，但无界量不一定是无穷大量。无穷大量的倒数必定是无穷小量。'
+            }
+        };
+
+        const proofs_add = {
+            Z_Z: ['Z', '极限运算法则：两个无穷小量之和（或差）的极限等于它们极限的和（0 ± 0 = 0），必为无穷小量。'],
+            Z_B: ['B', '无穷小量本身是局部有界的。有界量加减有界量，由绝对值不等式 |f±g| ≤ |f| + |g| ≤ 1 + M，可知其绝对值仍有上界，故为有界量。'],
+            Z_U: ['U', '反证法。假设和 f+g 有界。因为 f 是无穷小（也是有界量），则 g = (f+g) - f 是两个有界量之差，必有界。这与 g 无界的假设矛盾。因此结果必为无界量。'],
+            Z_I: ['I', '无穷大量绝对值无限增大，无穷小量趋于0（局部有界）。|f+g| ≥ |g| - |f|，因|f|有界且|g|→∞，故|f+g|→∞，结果仍为无穷大量。'],
+            B_B: ['B', '有界量的和差必有界。设|f|≤M1, |g|≤M2，则 |f±g| ≤ |f| + |g| ≤ M1+M2。'],
+            B_U: ['U', '反证法。设 f 有界，g 无界。若 f+g 有界，则 g = (f+g) - f 为两有界量之差，推导出 g 必有界，矛盾。故必定为无界量。'],
+            B_I: ['I', '设 f 有界(|f|≤M)，g 为无穷大量(|g|→∞)。|f+g| ≥ |g| - |f| ≥ |g| - M。当 |g|→∞ 时，|g|-M → ∞，故结果仍为无穷大量。'],
+            U_U: ['N', '结果不确定。可能无界也可能有界。例如 f(x)=x, g(x)=x，和为2x(无界)。若 f(x)=x, g(x)=-x，和为0(有界)。'],
+            U_I: ['N', '结果不确定。无界量不一定是无穷大量，其变化趋势不确定，相加后可能相互抵消。例如 f(x)=x·sin(x), g(x)=x² → ∞；又如 f(x)=-x, g(x)=x+1 → 1(有界)。'],
+            I_I: ['N', '不确定（未定式 ∞-∞）。若同号无穷大相加则为无穷大；若异号相加则可能为任何情况，结果无法直接确定。']
+        };
+
+        const proofs_mul = {
+            Z_Z: ['Z', '极限的乘法法则：两个极限为0的函数，其乘积的极限也为0。lim(f·g) = lim f · lim g = 0。'],
+            Z_B: ['Z', '【核心定理】无穷小量与有界量的乘积必为无穷小量。|f·g| = |f|·|g| ≤ M·|f|，由于|f|可任意小，故乘积可任意小。'],
+            Z_U: ['N', '不确定。可能为任何类型。举例：f(x)=1/x(无穷小)，若g(x)=x(无界)，乘积为1(有界)；若g(x)=x²(无界)，乘积为x(无穷大)；若g(x)=√x(无界)，乘积为1/√x(无穷小)。'],
+            Z_I: ['N', '未定式 0·∞。结果不确定，需要根据具体函数使用洛必达法则或泰勒展开等方法判断。'],
+            B_B: ['B', '绝对值不等式：设|f|≤M1, |g|≤M2，则 |f·g| = |f|·|g| ≤ M1·M2。乘积的绝对值仍有上界，故有界。'],
+            B_U: ['N', '不确定。因为有界量可能恒为0（此时乘积为0，有界），也可能恒为1或振荡（此时乘积无界）。'],
+            B_I: ['N', '不确定。若有界量恒为0，乘积为0；若有界量非零且远离0（如常数2），乘积为无穷大。'],
+            U_U: ['N', '不确定。通常无界，但如果两个函数在不同区间分别无界和为0（分段函数），乘积可能处处为0，从而有界。'],
+            U_I: ['N', '不确定。原因同无界量乘以无界量，由于无界量可能在某些区间为0，导致乘积在这些区间被截断，不一定趋于无穷大。'],
+            I_I: ['I', '无穷大量乘无穷大量必为无穷大量。任给M>0，当x充分接近时 |f|和|g|都极大，其乘积必然趋于无穷大。']
+        };
+
+        const proofs_div = {
+            Z_Z: ['N', '未定式 0/0。结果不确定，取决于分子分母趋于0的相对速度（等价无穷小、高阶或低阶）。例如 x/x=1(有界)，x²/x=0(无穷小)，x/x²=∞(无穷大)。'],
+            Z_B: ['N', '不确定。若分母有界但不趋于0（如分母始终≥1），则结果为无穷小；若分母也可能趋于0，则可能转化为 0/0 未定式。'],
+            Z_U: ['N', '不确定。无界量的倒数不一定趋于0（它可能在0和无穷大之间剧烈震荡），所以无穷小乘以此类倒数结果不确定。'],
+            Z_I: ['Z', '定理推导：0 / ∞ = 0 · (1/∞)。因为无穷大量的倒数为无穷小量，问题转化为“无穷小量乘以无穷小量”，结果必为无穷小量。'],
+            B_Z: ['N', '不确定。若分子趋于0，转化为 0/0 型；若分子不趋于0（如常数1），转化为 1/0 型，结果为无穷大。'],
+            B_B: ['N', '不确定。分母可能为0，也可能发生其他各种比例关系。'],
+            B_U: ['N', '不确定。与无穷小除以无界量同理，由于无界量的倒数性质不确定（不一定是无穷小），结果不确定。'],
+            B_I: ['Z', '定理推导：B / ∞ = B · (1/∞)。无穷大量的倒数是无穷小量。由“有界量乘无穷小量等于无穷小量”定理直接得证。'],
+            U_Z: ['N', '不确定。通常情况趋向于无穷大，但由于无界量可能在某些区域为0，且与分母震荡频率可能不同，严谨来讲在一般分析中视为不确定。'],
+            U_B: ['N', '不确定。分母有界，分母可能经常为0，导致极限不存在或无穷大。'],
+            U_U: ['N', '不确定。类似于 ∞/∞ 的变体，由于包含震荡特性，结果可以是任意类型。'],
+            U_I: ['N', '不确定。举例：(x·sin x)/x² → 0；(x²·sin x)/x 不确定。'],
+            I_Z: ['I', '定理推导：∞ / 0 = ∞ · (1/0)。无穷小的倒数是无穷大。无穷大乘以无穷大必为无穷大量。'],
+            I_B: ['N', '不确定。分母可能为0；或者分母振荡，导致整体没有确定的趋向极限。'],
+            I_U: ['N', '不确定。无界量倒数不确定，若碰巧是无穷大，则转化为 ∞/∞ 未定式。'],
+            I_I: ['N', '未定式 ∞/∞。无法直接判断，通常需要使用洛必达法则或提取最高次幂进行简化，结果可能为0、常数或无穷大。']
+        };
+
+        function getRule(op, row, col) {
+            if (op === 'div') {
+                return proofs_div[`${row}_${col}`];
+            } else {
+                const key1 = `${row}_${col}`;
+                const key2 = `${col}_${row}`;
+                if (op === 'add') return proofs_add[key1] || proofs_add[key2];
+                if (op === 'mul') return proofs_mul[key1] || proofs_mul[key2];
+            }
+        }
+
+        // === 主组件 ===
+        function App() {
+            const [activeTab, setActiveTab] = useState('add');
+            const [selectedCell, setSelectedCell] = useState(null);
+            const [selectedDef, setSelectedDef] = useState(null);
+
+            const TABS = [
+                { id: 'add', label: '加减法 (±)' },
+                { id: 'mul', label: '乘法 (×)' },
+                { id: 'div', label: '除法 (÷)' }
+            ];
+
+            const handleCellClick = (row, col) => {
+                const rule = getRule(activeTab, row, col);
+                if (rule) {
+                    setSelectedCell({ row, col, res: rule[0], proof: rule[1] });
+                }
+            };
+
+            const currentOpLabel = TABS.find(t => t.id === activeTab).label;
+
+            return (
+                <div className="min-h-screen bg-slate-50 text-slate-900 font-sans p-3 md:p-8 pb-12">
+                    <div className="max-w-5xl mx-auto space-y-6 md:space-y-8">
+                        
+                        {/* 头部信息 */}
+                        <div className="text-center space-y-2 md:space-y-3 pt-4 md:pt-0">
+                            <h1 className="text-2xl md:text-4xl font-bold tracking-tight text-slate-800">变量极限四则运算矩阵</h1>
+                            <p className="text-sm md:text-base text-slate-500 max-w-2xl mx-auto px-2">
+                                探索不同极限类型的变量在进行四则运算时的交互法则。
+                                <br className="hidden md:block"/>
+                                <span className="font-semibold text-slate-700">点击表格中的单元格</span>，即可查看详细的数学定理推导与证明示例。
+                            </p>
+                        </div>
+
+                        {/* 操作卡片 */}
+                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                            {/* Tab 导航 */}
+                            <div className="flex border-b border-slate-100 bg-slate-50 p-1.5 md:p-2 gap-1.5 md:gap-2 overflow-x-auto hide-scrollbar snap-x">
+                                {TABS.map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => setActiveTab(tab.id)}
+                                        className={`flex-1 min-w-[100px] md:min-w-[120px] py-2.5 md:py-3 px-3 md:px-4 rounded-lg md:rounded-xl text-xs md:text-sm font-medium transition-all whitespace-nowrap snap-center ${
+                                            activeTab === tab.id 
+                                                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' 
+                                                : 'text-slate-600 hover:bg-slate-200 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* 矩阵容器 */}
+                            <div className="p-2 md:p-8 overflow-x-auto">
+                                <div className="min-w-[460px] md:min-w-[600px]">
+                                    <table className="w-full table-fixed border-collapse">
+                                        <thead>
+                                            <tr>
+                                                <th className="w-1/5 p-2 md:p-4 bg-slate-50 border-b-2 border-r-2 border-white text-slate-400 font-normal relative">
+                                                    <div className="flex justify-between text-[10px] md:text-xs">
+                                                        <span className="mt-4 md:mt-6 ml-1 md:ml-2">操作数 1</span>
+                                                        <span className="mb-4 md:mb-6 mr-1 md:mr-2">操作数 2</span>
+                                                    </div>
+                                                </th>
+                                                {TYPE_KEYS.map(col => (
+                                                    <th key={col} className="w-1/5 p-2 md:p-4 border border-slate-100 bg-slate-50 text-slate-700 font-semibold shadow-sm">
+                                                        <div className="flex flex-col items-center gap-0.5 md:gap-1">
+                                                            <span className="text-lg md:text-xl font-math">{TYPES[col].icon}</span>
+                                                            <span className="text-xs md:text-base">{TYPES[col].label}</span>
+                                                        </div>
+                                                    </th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {TYPE_KEYS.map(row => (
+                                                <tr key={row}>
+                                                    <th className="p-2 md:p-4 border border-slate-100 bg-slate-50 text-slate-700 font-semibold shadow-sm text-center md:text-left">
+                                                        <div className="flex flex-col md:flex-row items-center gap-1 md:gap-3 justify-center md:justify-start md:pl-4">
+                                                            <span className="text-lg md:text-xl font-math text-slate-400">{TYPES[row].icon}</span>
+                                                            <span className="text-xs md:text-base">{TYPES[row].label}</span>
+                                                        </div>
+                                                    </th>
+                                                    {TYPE_KEYS.map(col => {
+                                                        const ruleData = getRule(activeTab, row, col);
+                                                        const resType = ruleData ? TYPES[ruleData[0]] : TYPES['N'];
+                                                        
+                                                        return (
+                                                            <td 
+                                                                key={`${row}-${col}`} 
+                                                                onClick={() => handleCellClick(row, col)}
+                                                                className={`p-1.5 md:p-3 border border-slate-100 relative cursor-pointer transition-transform duration-200 ${resType.hover} hover:scale-[1.02] hover:z-10 hover:shadow-lg`}
+                                                            >
+                                                                <div className={`h-full w-full p-2 md:p-4 rounded-lg md:rounded-xl border ${resType.bg} ${resType.border} ${resType.text} flex flex-col items-center justify-center gap-1 md:gap-2 transition-colors`}>
+                                                                    <span className="font-bold text-xs md:text-base">{resType.label}</span>
+                                                                    <div className="hidden md:flex text-[10px] md:text-xs opacity-60 items-center gap-1 mt-1">
+                                                                        <Info size={12} />
+                                                                        <span>点击查看</span>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                        );
+                                                    })}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 图例 */}
+                        <div className="flex flex-wrap justify-center gap-3 md:gap-4 text-xs md:text-sm text-slate-600 pb-4 md:pb-8 px-2">
+                            <span className="font-medium mr-1 md:mr-2">颜色图例：</span>
+                            {Object.values(TYPES).map(t => (
+                                <div key={t.id} className="flex items-center gap-1.5 md:gap-2">
+                                    <span className={`w-2.5 h-2.5 md:w-3 md:h-3 rounded-full ${t.bg} border ${t.border}`}></span>
+                                    {t.label}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* 极限类型关系与定义图示 */}
+                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mb-4 md:mb-8">
+                            <div className="px-4 py-3 md:px-5 md:py-4 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
+                                <BookOpen size={18} className="text-indigo-500" />
+                                <h2 className="text-sm md:text-base font-bold text-slate-800">极限类型关系与定义 (点击按键查看)</h2>
+                            </div>
+                            <div className="p-6 md:p-10">
+                                <div className="grid grid-cols-[1fr_auto_1fr] gap-y-3 gap-x-1 md:gap-x-8 items-center max-w-lg mx-auto">
+                                    {/* 第一排：无穷小量与无穷大量 */}
+                                    <div className="flex justify-center">
+                                        <button onClick={() => setSelectedDef('Z')} className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-4 py-2 md:py-2.5 rounded-xl border-2 transition-all shadow-sm w-full max-w-[140px] justify-center ${TYPES.Z.bg} ${TYPES.Z.border} ${TYPES.Z.text} hover:scale-105 active:scale-95 hover:shadow-md`}>
+                                            <span className="font-math text-base md:text-lg opacity-70 hidden md:inline">{TYPES.Z.icon}</span>
+                                            <span className="font-bold text-xs md:text-sm">{TYPES.Z.label}</span>
+                                        </button>
+                                    </div>
+                                    <div className="w-6 md:w-8"></div>
+                                    <div className="flex justify-center">
+                                        <button onClick={() => setSelectedDef('I')} className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-4 py-2 md:py-2.5 rounded-xl border-2 transition-all shadow-sm w-full max-w-[140px] justify-center ${TYPES.I.bg} ${TYPES.I.border} ${TYPES.I.text} hover:scale-105 active:scale-95 hover:shadow-md`}>
+                                            <span className="font-math text-base md:text-lg opacity-70 hidden md:inline">{TYPES.I.icon}</span>
+                                            <span className="font-bold text-xs md:text-sm">{TYPES.I.label}</span>
+                                        </button>
+                                    </div>
+
+                                    {/* 第二排：推导箭头 */}
+                                    <div className="flex flex-col items-center text-slate-400 text-xs">
+                                        <ArrowDown size={16}/>
+                                        <span className="mt-0.5 text-[10px] md:text-xs tracking-widest md:tracking-normal">必定是</span>
+                                    </div>
+                                    <div></div>
+                                    <div className="flex flex-col items-center text-slate-400 text-xs">
+                                        <ArrowDown size={16}/>
+                                        <span className="mt-0.5 text-[10px] md:text-xs tracking-widest md:tracking-normal">必定是</span>
+                                    </div>
+
+                                    {/* 第三排：有界量与无界量 */}
+                                    <div className="flex justify-center">
+                                        <button onClick={() => setSelectedDef('B')} className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-4 py-2 md:py-2.5 rounded-xl border-2 transition-all shadow-sm w-full max-w-[140px] justify-center ${TYPES.B.bg} ${TYPES.B.border} ${TYPES.B.text} hover:scale-105 active:scale-95 hover:shadow-md`}>
+                                            <span className="font-math text-base md:text-lg opacity-70 hidden md:inline">{TYPES.B.icon}</span>
+                                            <span className="font-bold text-xs md:text-sm">{TYPES.B.label}</span>
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center justify-center relative w-full h-full min-w-[60px]">
+                                        <div className="absolute inset-0 flex items-center justify-center">
+                                            <div className="h-px w-full border-t-2 border-dashed border-slate-300"></div>
+                                        </div>
+                                        <div className="flex items-center gap-0.5 md:gap-1 text-slate-500 text-[10px] md:text-xs font-medium bg-white px-1.5 md:px-2 py-0.5 rounded border border-slate-200 whitespace-nowrap z-10 shadow-sm">
+                                            <ArrowLeftRight size={12}/>
+                                            互斥对立
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-center">
+                                        <button onClick={() => setSelectedDef('U')} className={`flex items-center gap-1.5 md:gap-2 px-2 md:px-4 py-2 md:py-2.5 rounded-xl border-2 transition-all shadow-sm w-full max-w-[140px] justify-center ${TYPES.U.bg} ${TYPES.U.border} ${TYPES.U.text} hover:scale-105 active:scale-95 hover:shadow-md`}>
+                                            <span className="font-math text-base md:text-lg opacity-70 hidden md:inline">{TYPES.U.icon}</span>
+                                            <span className="font-bold text-xs md:text-sm">{TYPES.U.label}</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    {/* 表格计算结果模态框 */}
+                    {selectedCell && (
+                        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center sm:p-4">
+                            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={() => setSelectedCell(null)}></div>
+                            <div className="relative bg-white rounded-t-3xl md:rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] md:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-8 md:slide-in-from-bottom-0 duration-200">
+                                <div className="w-full flex justify-center pt-3 pb-1 md:hidden absolute top-0 left-0"><div className="w-10 h-1.5 bg-black/10 rounded-full"></div></div>
+                                <div className={`px-5 py-4 pt-6 md:pt-5 md:px-6 md:py-5 border-b ${TYPES[selectedCell.res].bg} flex items-center justify-between mt-2 md:mt-0`}>
+                                    <div>
+                                        <h3 className="text-xs md:text-sm font-medium text-slate-500 uppercase tracking-wider mb-1">当前运算组合：{currentOpLabel}</h3>
+                                        <div className={`text-lg md:text-xl font-bold flex items-center gap-2 ${TYPES[selectedCell.res].text}`}>
+                                            {TYPES[selectedCell.row].label} 
+                                            <span className="text-slate-400 font-mono mx-1">{activeTab === 'add' ? '±' : activeTab === 'mul' ? '×' : '÷'}</span> 
+                                            {TYPES[selectedCell.col].label}
+                                        </div>
+                                    </div>
+                                    <button onClick={() => setSelectedCell(null)} className="p-2 bg-white/50 hover:bg-white rounded-full transition-colors shrink-0">
+                                        <CloseIcon size={20} className="text-slate-700" />
+                                    </button>
+                                </div>
+                                <div className="p-5 md:p-8 overflow-y-auto">
+                                    <div className="flex flex-wrap items-center gap-3 mb-5 md:mb-6">
+                                        <div className="text-slate-500 font-medium text-sm md:text-base">结论：</div>
+                                        <div className={`px-3 py-1 md:px-4 md:py-1.5 rounded-lg text-sm md:text-base font-bold border ${TYPES[selectedCell.res].bg} ${TYPES[selectedCell.res].border} ${TYPES[selectedCell.res].text}`}>
+                                            = {TYPES[selectedCell.res].label}
+                                        </div>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <div className="text-slate-800 font-medium flex items-center gap-2 text-sm md:text-base">
+                                            <Info size={18} className="text-indigo-500" /> 证明与原理解释
+                                        </div>
+                                        <p className="text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100 text-[14px] md:text-[15px]">{selectedCell.proof}</p>
+                                    </div>
+                                </div>
+                                <div className="bg-slate-50 px-5 py-4 md:px-6 md:py-4 border-t border-slate-100 text-right pb-8 md:pb-4">
+                                    <button onClick={() => setSelectedCell(null)} className="w-full md:w-auto px-5 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-100 font-medium transition-colors shadow-sm">我知道了</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 极限类型定义模态框 */}
+                    {selectedDef && (
+                        <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center sm:p-4">
+                            <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={() => setSelectedDef(null)}></div>
+                            <div className="relative bg-white rounded-t-3xl md:rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] md:max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-8 md:slide-in-from-bottom-0 duration-200">
+                                <div className="w-full flex justify-center pt-3 pb-1 md:hidden absolute top-0 left-0"><div className="w-10 h-1.5 bg-black/10 rounded-full"></div></div>
+                                <div className={`px-5 py-4 pt-6 md:pt-5 md:px-6 md:py-5 border-b ${TYPES[selectedDef].bg} flex items-center justify-between mt-2 md:mt-0`}>
+                                    <div>
+                                        <h3 className="text-xs md:text-sm font-medium text-slate-500 uppercase tracking-wider mb-1">极限类型定义</h3>
+                                        <div className={`text-lg md:text-xl font-bold flex items-center gap-2 ${TYPES[selectedDef].text}`}>
+                                            <span className="font-math hidden md:inline">{TYPES[selectedDef].icon}</span>
+                                            {DEFINITIONS[selectedDef].title}
+                                        </div>
+                                    </div>
+                                    <button onClick={() => setSelectedDef(null)} className="p-2 bg-white/50 hover:bg-white rounded-full transition-colors shrink-0">
+                                        <CloseIcon size={20} className="text-slate-700" />
+                                    </button>
+                                </div>
+                                <div className="p-5 md:p-8 overflow-y-auto space-y-5 md:space-y-6">
+                                    <div>
+                                        <div className="text-slate-500 font-medium text-sm md:text-base mb-2">概念描述：</div>
+                                        <div className="text-slate-800 text-sm md:text-base leading-relaxed">{DEFINITIONS[selectedDef].desc}</div>
+                                    </div>
+                                    <div>
+                                        <div className="text-slate-500 font-medium text-sm md:text-base mb-2">数学语言严谨定义：</div>
+                                        <div className="bg-slate-50 p-3 md:p-4 rounded-xl border border-slate-200 font-math text-sm md:text-[15px] text-slate-800 text-center overflow-x-auto whitespace-nowrap shadow-inner">
+                                            {DEFINITIONS[selectedDef].math}
+                                        </div>
+                                    </div>
+                                    <div className="bg-amber-50/80 p-4 rounded-xl border border-amber-200/60 flex items-start gap-3">
+                                        <Info size={18} className="text-amber-600 shrink-0 mt-0.5" />
+                                        <div className="text-amber-800/90 text-sm leading-relaxed">{DEFINITIONS[selectedDef].note}</div>
+                                    </div>
+                                </div>
+                                <div className="bg-slate-50 px-5 py-4 md:px-6 md:py-4 border-t border-slate-100 text-right pb-8 md:pb-4">
+                                    <button onClick={() => setSelectedDef(null)} className="w-full md:w-auto px-5 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-100 font-medium transition-colors shadow-sm">关闭</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "limit-math-table",
+  "version": "1.0.0",
+  "description": "An interactive tool for learning and exploring limit arithmetic operations, featuring infinitesimal and bounded quantities",
+  "main": "index.html",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR-USERNAME/limit-math-table.git"
+  },
+  "keywords": [
+    "math",
+    "limits",
+    "calculus",
+    "infinitesimal",
+    "educational",
+    "interactive",
+    "react"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "scripts": {
+    "start": "http-server -p 8000 -o",
+    "serve": "http-server -p 8000"
+  }
+}
